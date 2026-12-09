@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% from "_illustrations.html" import render_illustration %}
+{% block title %}{{ loc(lesson, 'title') }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+    <a href="{{ url_for('module_detail', module_id=lesson.module_id) }}" class="btn btn-elder btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> {{ ui.back_to_module }}: {{ loc(lesson, 'module_title') }}
+    </a>
+    <div class="d-flex flex-wrap gap-2">
+        <button type="button" id="repeatLessonBtn" class="btn btn-elder btn-outline-primary">
+            <i class="bi bi-arrow-repeat"></i> {{ ui.repeat_lesson }}
+        </button>
+        <button type="button" class="btn btn-elder btn-portal-primary" data-a11y-read>
+            <i class="bi bi-volume-up-fill"></i> {{ ui.a11y_read_aloud }}
+        </button>
+    </div>
+</div>
+
+<article id="readableContent" class="portal-card p-4 p-md-5 mb-4"
+         data-lesson-id="{{ lesson.id }}"
+         data-module-id="{{ lesson.module_id }}"
+         data-page-type="lesson">
+    <!-- Header -->
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <span class="badge rounded-pill text-bg-primary px-3 py-2 fs-6">
+            <i class="bi bi-clock me-1"></i> {{ lesson.estimated_minutes }} {{ ui.minutes }}
+        </span>
+        {% if is_completed %}
+        <span class="badge rounded-pill text-bg-success px-3 py-2 fs-6">
+            <i class="bi bi-check-circle-fill me-1"></i> {{ ui.lesson_completed_badge }}
+        </span>
+        {% endif %}
+    </div>
+
+    <h1 class="h2 fw-bold mb-3">{{ loc(lesson, 'title') }}</h1>
+    <p class="lead mb-4">{{ loc(lesson, 'introduction') }}</p>
+
+    <!-- Visual Demonstration / Illustration -->
+    <div class="mb-4">
+        {{ render_illustration(lesson.illustration_key) }}
+    </div>
+
+    <!-- Numbered Step-by-Step Instructions -->
+    <h2 class="h3 fw-bold mb-3"><i class="bi bi-list-ol me-2 text-primary"></i>Step-by-Step Guide</h2>
+    <div class="d-flex flex-column gap-3 mb-4">
+        {% for step in steps %}
+        <div class="step-card">
+            <div class="d-flex align-items-start gap-3">
+                <div class="step-number-circle" aria-hidden="true">{{ step.step_number }}</div>
+                <div class="flex-grow-1">
+                    <div class="fw-bold text-primary small text-uppercase mb-1">{{ ui.step_label }} {{ step.step_number }}</div>
+                    <p class="fs-5 mb-0">{{ loc(step, 'instruction') }}</p>
+                    {% set step_tip = loc(step, 'tip') %}
+                    {% if step_tip %}
+                    <div class="tip-box">
+                        <strong><i class="bi bi-lightbulb-fill me-1"></i>{{ ui.tip_label }}:</strong> {{ step_tip }}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Practice Activity -->
+    <div class="practice-box mb-4">
+        <h2 class="h4 fw-bold text-success mb-2">
+            <i class="bi bi-hand-index-thumb-fill me-2"></i>{{ ui.practice_heading }}
+        </h2>
+        <p class="fs-5 mb-0">{{ loc(lesson, 'practice_activity') }}</p>
+    </div>
+
+    <!-- Mark as Completed -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 pt-3 border-top">
+        <div>
+            {% if current_user %}
+                {% if is_completed %}
+                <div class="text-success fw-bold fs-5">
+                    <i class="bi bi-check-circle-fill me-2"></i>{{ ui.lesson_completed_badge }}!
+                </div>
+                {% else %}
+                <form method="post" action="{{ url_for('complete_lesson', lesson_id=lesson.id) }}">
+                    <button type="submit" class="btn btn-elder btn-portal-green">
+                        <i class="bi bi-check2-circle"></i> {{ ui.mark_completed }}
+                    </button>
+                </form>
+                {% endif %}
+            {% else %}
+                <a href="{{ url_for('login', next=request.path) }}" class="btn btn-elder btn-outline-success">
+                    <i class="bi bi-box-arrow-in-right"></i> {{ ui.login_to_save }}
+                </a>
+            {% endif %}
+        </div>
+
+        <a href="{{ url_for('view_quiz', module_id=lesson.module_id) }}" class="btn btn-elder btn-outline-primary">
+            <i class="bi bi-patch-question-fill"></i> {{ ui.take_quiz }}
+        </a>
+    </div>
+</article>
+
+<!-- Previous / Next Lesson Navigation -->
+<div class="d-flex flex-wrap justify-content-between gap-3">
+    <div>
+        {% if prev_lesson %}
+        <a href="{{ url_for('view_lesson', lesson_id=prev_lesson.id) }}" class="btn btn-elder btn-outline-dark">
+            <i class="bi bi-arrow-left"></i> {{ ui.previous_lesson }}: {{ loc(prev_lesson, 'title') }}
+        </a>
+        {% endif %}
+    </div>
+    <div>
+        {% if next_lesson %}
+        <a href="{{ url_for('view_lesson', lesson_id=next_lesson.id) }}" class="btn btn-elder btn-portal-primary">
+            {{ ui.next_lesson }}: {{ loc(next_lesson, 'title') }} <i class="bi bi-arrow-right"></i>
+        </a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
